@@ -6,10 +6,11 @@ const notFoundHandler = (req, res, next) => {
 
 const errorHandler = (error, req, res, next) => {
   const statusCode = error.statusCode || 500;
+  const isValidationError = statusCode === 422;
 
   const payload = {
     success: false,
-    message: error.message || 'Internal server error',
+    message: isValidationError ? 'Validation failed' : (error.message || 'Internal server error'),
   };
 
   if (error.code) {
@@ -18,6 +19,12 @@ const errorHandler = (error, req, res, next) => {
 
   if (error.details) {
     payload.details = error.details;
+  }
+
+  if (isValidationError) {
+    const errors = Array.isArray(error.details?.errors) ? error.details.errors : [];
+    payload.errors = errors;
+    delete payload.details;
   }
 
   res.status(statusCode).json(payload);

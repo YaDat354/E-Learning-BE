@@ -1,6 +1,7 @@
 const lessonModel = require('../models/lesson.model');
 const courseModel = require('../models/course.model');
 const quizModel = require('../models/quiz.model');
+const assignmentModel = require('../models/assignment.model');
 const enrollmentModel = require('../models/enrollment.model');
 const HttpError = require('../utils/http-error');
 const { toMediaPayload } = require('../utils/media-source');
@@ -8,9 +9,10 @@ const { sanitizeTranscript, sanitizeTasks } = require('../utils/lesson-content')
 const { attachLessonQuizzes } = require('../utils/lesson-quiz');
 const { assertTeacherOwnsCourse, OWNERSHIP_ERROR_CODE } = require('../utils/ownership');
 
-const mapLesson = (lesson, courseQuizzes = []) => {
+const mapLesson = (lesson, courseQuizzes = [], assignmentByLessonId = {}) => {
   const mediaState = toMediaPayload(lesson.video_url);
   const normalizedTasks = sanitizeTasks(lesson.tasks);
+  const assignmentId = assignmentByLessonId[lesson.id] || null;
 
   return attachLessonQuizzes({
     id: lesson.id,
@@ -32,7 +34,19 @@ const mapLesson = (lesson, courseQuizzes = []) => {
     sourceType: mediaState.sourceType,
     isPlayable: mediaState.isPlayable,
     media: mediaState.media,
+    assignmentId,
+    assignment_id: assignmentId,
   }, courseQuizzes);
+};
+
+const buildAssignmentLookupByLesson = async (courseId) => {
+  const assignments = await assignmentModel.findByCourseId(courseId);
+  return assignments.reduce((acc, assignment) => {
+    if (assignment.lesson_id) {
+      acc[assignment.lesson_id] = assignment.id;
+    }
+    return acc;
+  }, {});
 };
 
 const getLessons = async (courseId) => {
@@ -40,14 +54,16 @@ const getLessons = async (courseId) => {
   if (!course) throw new HttpError(404, 'Course not found');
   const lessons = await lessonModel.findByCourseId(courseId);
   const courseQuizzes = await quizModel.findByCourseId(courseId);
-  return lessons.map((lesson) => mapLesson(lesson, courseQuizzes));
+  const assignmentByLessonId = await buildAssignmentLookupByLesson(courseId);
+  return lessons.map((lesson) => mapLesson(lesson, courseQuizzes, assignmentByLessonId));
 };
 
 const getLessonById = async (courseId, lessonId) => {
   const lesson = await lessonModel.findById(lessonId);
   if (!lesson || lesson.course_id !== courseId) throw new HttpError(404, 'Lesson not found');
   const courseQuizzes = await quizModel.findByCourseId(courseId);
-  return mapLesson(lesson, courseQuizzes);
+  const assignmentByLessonId = await buildAssignmentLookupByLesson(courseId);
+  return mapLesson(lesson, courseQuizzes, assignmentByLessonId);
 };
 
 const getLessonByIdStandalone = async (lessonId, user) => {
@@ -70,7 +86,8 @@ const getLessonByIdStandalone = async (lessonId, user) => {
   }
 
   const courseQuizzes = await quizModel.findByCourseId(lesson.course_id);
-  return mapLesson(lesson, courseQuizzes);
+  const assignmentByLessonId = await buildAssignmentLookupByLesson(lesson.course_id);
+  return mapLesson(lesson, courseQuizzes, assignmentByLessonId);
 };
 
 const createLesson = async (courseId, body, user) => {

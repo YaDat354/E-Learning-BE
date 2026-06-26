@@ -189,9 +189,12 @@ const validateUpdateLesson = (req, res, next) => {
 
 const validateCreateAssignment = (req, res, next) => {
   ensureBodyObject(req.body);
-  const { title, maxScore } = req.body;
+  const { lessonId, title, maxScore } = req.body;
 
   if (!isNonEmptyString(title)) throw new HttpError(400, 'title is required');
+  if (lessonId !== undefined && !isUuid(lessonId)) {
+    throw new HttpError(400, 'lessonId must be a valid UUID');
+  }
   if (maxScore !== undefined && (Number.isNaN(Number(maxScore)) || Number(maxScore) < 0)) {
     throw new HttpError(400, 'maxScore must be a number >= 0');
   }
@@ -204,15 +207,49 @@ const validateUpdateAssignment = (req, res, next) => {
   if (Object.keys(req.body).length === 0) {
     throw new HttpError(400, 'At least one field is required');
   }
+
+  if (req.body.lessonId !== undefined && req.body.lessonId !== null && !isUuid(req.body.lessonId)) {
+    throw new HttpError(400, 'lessonId must be a valid UUID');
+  }
+
   next();
 };
 
 const validateSubmitAssignment = (req, res, next) => {
   ensureBodyObject(req.body);
-  const { content, fileUrl } = req.body;
-  if (!isNonEmptyString(content) && !isNonEmptyString(fileUrl)) {
-    throw new HttpError(400, 'content or fileUrl is required');
+  const content = [req.body.content, req.body.text, req.body.answer]
+    .find((value) => isNonEmptyString(value));
+
+  const fileCandidates = [];
+  if (isNonEmptyString(req.body.fileUrl)) fileCandidates.push(req.body.fileUrl);
+  if (isNonEmptyString(req.body.file_url)) fileCandidates.push(req.body.file_url);
+  if (isNonEmptyString(req.body.file)) fileCandidates.push(req.body.file);
+  if (Array.isArray(req.body.files)) {
+    for (const item of req.body.files) {
+      if (isNonEmptyString(item)) fileCandidates.push(item);
+      if (item && typeof item === 'object') {
+        if (isNonEmptyString(item.url)) fileCandidates.push(item.url);
+        if (isNonEmptyString(item.fileUrl)) fileCandidates.push(item.fileUrl);
+        if (isNonEmptyString(item.path)) fileCandidates.push(item.path);
+      }
+    }
   }
+
+  if (!content && fileCandidates.length === 0) {
+    throw new HttpError(422, 'Validation failed', 'VALIDATION_FAILED', {
+      errors: ['content is required (accepts content/text/answer)'],
+    });
+  }
+  next();
+};
+
+const validateLessonIdParam = (req, res, next) => {
+  if (!isUuid(req.params.lessonId)) {
+    throw new HttpError(422, 'Validation failed', 'VALIDATION_FAILED', {
+      errors: ['lessonId invalid'],
+    });
+  }
+
   next();
 };
 
@@ -636,6 +673,7 @@ module.exports = {
   validateMarkLessonCommentsRead,
   validateChatbotChat,
   validateCourseIdParam,
+  validateLessonIdParam,
   validateCreateCourseReview,
   validateAdminCreateUser,
   validateAdminUpdateUser,

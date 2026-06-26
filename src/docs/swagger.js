@@ -735,6 +735,122 @@ const swaggerDefinition = {
         responses: { 200: { description: 'Submission list' } },
       },
     },
+    '/api/v1/courses/{courseId}/assignments/{assignmentId}/submit': {
+      post: {
+        tags: ['Assignments'],
+        summary: 'Submit assignment by assignmentId (student, alias)',
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'courseId', required: true, schema: { type: 'string', format: 'uuid' } },
+          { in: 'path', name: 'assignmentId', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          201: { description: 'Submission created' },
+          400: { description: 'Invalid payload' },
+          403: { description: 'No permission to submit' },
+          404: { description: 'Assignment not found' },
+        },
+      },
+    },
+    '/api/v1/assignments/{assignmentId}/submit': {
+      post: {
+        tags: ['Assignments'],
+        summary: 'Submit assignment by assignmentId (student, legacy alias)',
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'assignmentId', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          201: { description: 'Submission created' },
+          400: { description: 'Invalid payload' },
+          422: { description: 'Assignment/lesson mapping is invalid' },
+          403: { description: 'No permission to submit' },
+          404: { description: 'Assignment not found' },
+        },
+      },
+    },
+    '/api/v1/assignments/{assignmentId}/submissions': {
+      post: {
+        tags: ['Assignments'],
+        summary: 'Submit assignment by assignmentId (student, stable)',
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'assignmentId', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          201: { description: 'Submission created' },
+          400: { description: 'Invalid payload' },
+          422: { description: 'Assignment/lesson mapping is invalid' },
+          403: { description: 'No permission to submit' },
+          404: { description: 'Assignment not found' },
+        },
+      },
+    },
+    '/api/v1/me/assignments/{assignmentId}/submit': {
+      post: {
+        tags: ['Assignments'],
+        summary: 'Submit assignment by assignmentId under /me (student, legacy alias)',
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'assignmentId', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          201: { description: 'Submission created' },
+          400: { description: 'Invalid payload' },
+          422: { description: 'Assignment/lesson mapping is invalid' },
+          403: { description: 'No permission to submit' },
+          404: { description: 'Assignment not found' },
+        },
+      },
+    },
+    '/api/v1/me/assignments/{assignmentId}/submissions': {
+      post: {
+        tags: ['Assignments'],
+        summary: 'Submit assignment by assignmentId under /me (student, stable)',
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'assignmentId', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          201: { description: 'Submission created' },
+          400: { description: 'Invalid payload' },
+          422: { description: 'Assignment/lesson mapping is invalid' },
+          403: { description: 'No permission to submit' },
+          404: { description: 'Assignment not found' },
+        },
+      },
+    },
+    '/api/v1/me/lessons/{lessonId}/assignments/submissions': {
+      post: {
+        tags: ['Assignments'],
+        summary: 'Submit assignment by lessonId under /me (student, stable)',
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'lessonId', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          201: { description: 'Submission created' },
+          400: { description: 'Invalid payload' },
+          422: { description: 'No assignment mapped to this lesson' },
+          403: { description: 'No permission to submit' },
+        },
+      },
+    },
+    '/api/v1/me/lessons/{lessonId}/assignments/submit': {
+      post: {
+        tags: ['Assignments'],
+        summary: 'Submit assignment by lessonId under /me (student, legacy alias used by FE)',
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'lessonId', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          201: { description: 'Submission created' },
+          422: { description: 'Validation failed (message + errors[])' },
+          403: { description: 'No permission to submit' },
+        },
+      },
+    },
     '/api/v1/courses/{courseId}/assignments/{assignmentId}/submissions/{submissionId}/grade': {
       patch: {
         tags: ['Assignments'],

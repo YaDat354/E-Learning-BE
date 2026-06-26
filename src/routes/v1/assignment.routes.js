@@ -24,6 +24,7 @@ router.delete('/:assignmentId', authenticate, authorizeRoles(roles.TEACHER, role
 
 // Student submission
 router.post('/:assignmentId/submissions', authenticate, authorizeRoles(roles.STUDENT), validateSubmitAssignment, assignmentController.submitAssignment);
+router.post('/:assignmentId/submit', authenticate, authorizeRoles(roles.STUDENT), validateSubmitAssignment, assignmentController.submitAssignment);
 
 // Teacher/Admin review
 router.get('/:assignmentId/submissions', authenticate, authorizeRoles(roles.TEACHER, roles.ADMIN), assignmentController.getSubmissions);

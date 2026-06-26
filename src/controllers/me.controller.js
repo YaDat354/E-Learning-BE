@@ -52,9 +52,12 @@ module.exports = {
   getTeacherDashboard,
   // assignment helpers for /me
   submitAssignmentByLesson: asyncHandler(async (req, res) => {
-    const assignment = await assignmentModel.findByLessonId(req.params.lessonId);
-    if (!assignment) throw new HttpError(404, 'Assignment not found for this lesson');
-    const data = await assignmentService.submitAssignment(assignment.course_id, assignment.id, req.body, req.user);
+    const data = await assignmentService.submitAssignmentByLesson(req.params.lessonId, req.body, req.user);
+    res.status(201).json({ success: true, data });
+  }),
+
+  submitAssignmentById: asyncHandler(async (req, res) => {
+    const data = await assignmentService.submitAssignmentById(req.params.assignmentId, req.body, req.user);
     res.status(201).json({ success: true, data });
   }),
 

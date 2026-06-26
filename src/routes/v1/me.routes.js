@@ -2,10 +2,11 @@ const express = require('express');
 const meController = require('../../controllers/me.controller');
 const discussionController = require('../../controllers/discussion.controller');
 const quizController = require('../../controllers/quiz.controller');
+const meetingNotificationController = require('../../controllers/meeting-notification.controller');
 const { authenticate } = require('../../middlewares/auth.middleware');
 const { authorizeRoles } = require('../../middlewares/role.middleware');
 const roles = require('../../constants/roles');
-const { validateSubmitAssignment, validateGradeSubmission } = require('../../validations/validators');
+const { validateSubmitAssignment, validateGradeSubmission, validateLessonIdParam } = require('../../validations/validators');
 
 const router = express.Router();
 
@@ -30,6 +31,9 @@ router.get('/dashboard/teacher', meController.getTeacherDashboard);
 // GET /me/discussion-notifications — unread lesson discussion notifications
 router.get('/discussion-notifications', discussionController.getDiscussionNotifications);
 
+// GET /me/meeting-notifications — student meeting notifications (FE alias)
+router.get('/meeting-notifications', authorizeRoles(roles.STUDENT), meetingNotificationController.getMeetingNotifications);
+
 // GET /me/continue-learning?limit=3 — last active lessons per course
 router.get('/continue-learning', meController.getContinueLearning);
 
@@ -43,8 +47,34 @@ router.patch('/lessons/:lessonId/progress', meController.updateLessonProgress);
 router.post(
 	'/lessons/:lessonId/assignments/submit',
 	authorizeRoles(roles.STUDENT),
+	validateLessonIdParam,
 	validateSubmitAssignment,
 	meController.submitAssignmentByLesson
+);
+
+// Stable FE endpoint: submit assignment by lesson
+router.post(
+  '/lessons/:lessonId/assignments/submissions',
+  authorizeRoles(roles.STUDENT),
+	validateLessonIdParam,
+  validateSubmitAssignment,
+  meController.submitAssignmentByLesson
+);
+
+// Student submit assignment by assignmentId (official endpoint)
+router.post(
+  '/assignments/:assignmentId/submit',
+  authorizeRoles(roles.STUDENT),
+  validateSubmitAssignment,
+  meController.submitAssignmentById
+);
+
+// Stable FE endpoint: submit assignment by assignmentId
+router.post(
+	'/assignments/:assignmentId/submissions',
+	authorizeRoles(roles.STUDENT),
+	validateSubmitAssignment,
+	meController.submitAssignmentById
 );
 
 // Teacher: view submissions for an assignment

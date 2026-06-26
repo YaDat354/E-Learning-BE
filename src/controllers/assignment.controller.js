@@ -31,6 +31,11 @@ const submitAssignment = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data });
 });
 
+const submitAssignmentById = asyncHandler(async (req, res) => {
+  const data = await assignmentService.submitAssignmentById(req.params.assignmentId, req.body, req.user);
+  res.status(201).json({ success: true, data });
+});
+
 const getSubmissions = asyncHandler(async (req, res) => {
   const data = await assignmentService.getSubmissions(req.params.courseId, req.params.assignmentId, req.user);
   res.json({ success: true, data });
@@ -59,6 +64,7 @@ module.exports = {
   updateAssignment,
   deleteAssignment,
   submitAssignment,
+  submitAssignmentById,
   getSubmissions,
   getMySubmissions,
   gradeSubmission,

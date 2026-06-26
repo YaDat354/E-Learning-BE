@@ -2,7 +2,7 @@ const { query } = require('../config/database');
 
 const findByCourseId = async (courseId) => {
   const result = await query(
-    `SELECT id, course_id, title, description, due_date, max_score, created_at, updated_at
+    `SELECT id, course_id, lesson_id, title, description, due_date, max_score, created_at, updated_at
      FROM assignments WHERE course_id = $1 ORDER BY created_at ASC`,
     [courseId]
   );
@@ -11,7 +11,7 @@ const findByCourseId = async (courseId) => {
 
 const findById = async (id) => {
   const result = await query(
-    `SELECT id, course_id, title, description, due_date, max_score, created_at, updated_at
+    `SELECT id, course_id, lesson_id, title, description, due_date, max_score, created_at, updated_at
      FROM assignments WHERE id = $1 LIMIT 1`,
     [id]
   );
@@ -21,33 +21,37 @@ const findById = async (id) => {
 const findByLessonId = async (lessonId) => {
   const result = await query(
     `SELECT id, course_id, lesson_id, title, description, due_date, max_score, created_at, updated_at
-     FROM assignments WHERE lesson_id = $1 LIMIT 1`,
+     FROM assignments
+     WHERE lesson_id = $1
+     ORDER BY created_at ASC
+     LIMIT 1`,
     [lessonId]
   );
   return result.rows[0] || null;
 };
 
-const create = async ({ courseId, title, description, dueDate, maxScore }) => {
+const create = async ({ courseId, lessonId, title, description, dueDate, maxScore }) => {
   const result = await query(
-    `INSERT INTO assignments (course_id, title, description, due_date, max_score)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING id, course_id, title, description, due_date, max_score, created_at, updated_at`,
-    [courseId, title, description || null, dueDate || null, maxScore ?? 100]
+    `INSERT INTO assignments (course_id, lesson_id, title, description, due_date, max_score)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, course_id, lesson_id, title, description, due_date, max_score, created_at, updated_at`,
+    [courseId, lessonId || null, title, description || null, dueDate || null, maxScore ?? 100]
   );
   return result.rows[0];
 };
 
-const update = async (id, { title, description, dueDate, maxScore }) => {
+const update = async (id, { lessonId, title, description, dueDate, maxScore }) => {
   const result = await query(
     `UPDATE assignments
-     SET title = COALESCE($1, title),
-         description = COALESCE($2, description),
-         due_date = COALESCE($3, due_date),
-         max_score = COALESCE($4, max_score),
+     SET lesson_id = COALESCE($1, lesson_id),
+         title = COALESCE($2, title),
+         description = COALESCE($3, description),
+         due_date = COALESCE($4, due_date),
+         max_score = COALESCE($5, max_score),
          updated_at = NOW()
-     WHERE id = $5
-     RETURNING id, course_id, title, description, due_date, max_score, created_at, updated_at`,
-    [title, description, dueDate, maxScore, id]
+     WHERE id = $6
+     RETURNING id, course_id, lesson_id, title, description, due_date, max_score, created_at, updated_at`,
+    [lessonId, title, description, dueDate, maxScore, id]
   );
   return result.rows[0] || null;
 };
@@ -183,7 +187,7 @@ const findTeachingOverviewByTeacher = async (teacherId = null) => {
 };
 
 module.exports = {
-  findByCourseId, findById, create, update, remove,
+  findByCourseId, findById, findByLessonId, create, update, remove,
   findSubmission, findSubmissionsByAssignment, findSubmissionsByStudent,
   createSubmission, gradeSubmission,
   findTeachingOverviewByTeacher,
